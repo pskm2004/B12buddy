@@ -8,6 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - uses: actions/checkout@v6
@@ -31,7 +32,16 @@ jobs:
           PROJECT=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
           test -n "$PROJECT"
           cd "$(dirname "$PROJECT")"
-          gradle assembleDebug
+
+          if [ -f app/build.gradle.kts ]; then
+            FILE=app/build.gradle.kts
+          else
+            FILE=app/build.gradle
+          fi
+
+          printf '\nandroid {\n    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n}\n' >> "$FILE"
+
+          gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
